@@ -175,6 +175,20 @@
   dialog { border: 0; padding: 0; background: transparent; max-width: 96vw; max-height: 94vh; }
   dialog::backdrop { background: rgba(0,0,0,.85); }
   dialog img { max-width: 96vw; max-height: 94vh; width: auto; height: auto; object-fit: contain; border-radius: 8px; cursor: zoom-out; }
+  /* Thank-you after a download */
+  dialog#thanks {
+    background: var(--panel); color: var(--text);
+    border: 1px solid var(--line); border-radius: 14px;
+    padding: 28px 26px 24px; width: min(440px, 92vw); text-align: center;
+    box-shadow: 0 30px 80px -20px rgba(0,0,0,.8);
+  }
+  #thanks h2 { font-family: "Michroma", sans-serif; font-weight: 400; font-size: 20px; margin: 6px 0 12px; }
+  #thanks p { color: var(--muted); font-size: 15px; margin: 0 0 12px; }
+  #thanks .goal { color: var(--text); }
+  #thanks .actions { display: flex; flex-direction: column; gap: 10px; margin-top: 20px; }
+  #thanks .actions .btn { justify-content: center; }
+  #thanks .later { background: none; border: 0; color: var(--muted); font: 500 14px "IBM Plex Sans"; padding: 8px; cursor: pointer; text-decoration: underline; }
+  #thanks .later:hover { color: var(--text); }
 
   /* Downloads */
   .download { background: linear-gradient(180deg, #121215, var(--bg)); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
@@ -566,6 +580,20 @@
 
 <dialog id="viewer"><img alt=""></dialog>
 
+<dialog id="thanks" aria-labelledby="thanks-title">
+  <div class="label"><span lang="en">Download started</span><span lang="fr">Téléchargement lancé</span></div>
+  <h2 id="thanks-title"><span lang="en">Thanks for trying it!</span><span lang="fr">Merci de l'essayer !</span></h2>
+  <p><span lang="en">G-System Editor is free and will stay free. I build it in my spare time for every G-System owner.</span><span lang="fr">G-System Editor est gratuit et le restera. Je le développe sur mon temps libre pour tous les propriétaires de G-System.</span></p>
+  <p class="goal"><span lang="en">If it helps you, a small tip on Ko-fi keeps it going. Current goal: 100 € to sign the Mac app, so it opens without security warnings.</span><span lang="fr">S'il vous rend service, un petit don sur Ko-fi l'aide à avancer. Objectif en cours : 100 € pour signer l'app Mac, afin qu'elle s'ouvre sans alerte de sécurité.</span></p>
+  <div class="actions">
+    <a class="btn btn-kofi" href="https://ko-fi.com/davidavalanches" target="_blank" rel="noopener" data-goatcounter-click="kofi-after-download" data-goatcounter-title="Ko-fi after download">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-9.6-9.3C.9 8.4 3 5 6.4 5c2 0 3.4 1.1 4.1 2.3h3c.7-1.2 2.1-2.3 4.1-2.3C21 5 23.1 8.4 21.6 11.7 19.5 16.4 12 21 12 21z"/></svg>
+      <span lang="en">Buy me a coffee on Ko-fi</span><span lang="fr">M'offrir un café sur Ko-fi</span>
+    </a>
+    <button class="later" type="button"><span lang="en">Maybe later</span><span lang="fr">Plus tard</span></button>
+  </div>
+</dialog>
+
 <script>
   // Language: saved choice, else browser language
   (function () {
@@ -631,6 +659,21 @@
         });
       })
       .catch(function () {});
+  })();
+  // After a download starts: thank the visitor and invite a Ko-fi tip (not when the link opens a page)
+  (function () {
+    var dlg = document.getElementById("thanks");
+    if (!dlg || typeof dlg.showModal !== "function") return;
+    function close() { dlg.close(); }
+    dlg.querySelector(".later").addEventListener("click", close);
+    dlg.querySelector(".btn-kofi").addEventListener("click", function () { setTimeout(close, 300); });
+    dlg.addEventListener("click", function (e) { if (e.target === dlg) close(); });
+    document.querySelectorAll("a[data-asset]").forEach(function (a) {
+      a.addEventListener("click", function () {
+        if (!/\/releases\/download\//.test(a.href)) return; // fallback link: goes to GitHub instead
+        setTimeout(function () { if (!dlg.open) dlg.showModal(); }, 600);
+      });
+    });
   })();
 </script>
 <!-- Audience: unique visitors and download clicks (GoatCounter, no cookies). -->
