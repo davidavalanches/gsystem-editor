@@ -60,3 +60,16 @@ export function applyFavorite(data: Uint8Array, key: string, fav: Favorite): Uin
   if (on !== null && newEnable !== null) out = writeField(out, newEnable, on);
   return out;
 }
+
+/**
+ * The block's settings (type and every parameter) taken from another preset, as a favorite would load
+ * them: the target keeps its own on/off state.
+ */
+export function takeBlock(data: Uint8Array, key: string, source: Uint8Array): Uint8Array {
+  return applyFavorite(data, key, captureFavorite(source, key));
+}
+
+/** Whether two presets hold the same settings for the block, its on/off state left out. */
+export function sameBlock(a: Uint8Array, b: Uint8Array, key: string): boolean {
+  return matchingFavorite(a, key, [captureFavorite(b, key)]) === 0;
+}

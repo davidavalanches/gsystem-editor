@@ -891,7 +891,7 @@ button:disabled { opacity: 0.4; cursor: default; }
   .cell-slot:hover { background: rgba(255, 255, 255, 0.06); }
   .cell-slot.empty { color: var(--faint); }
   .bank-cell:not(.used) .cell-pos { opacity: 0.45; }
-  .cell-slot.selected { background: var(--line-2); color: var(--strong); box-shadow: inset 3px 0 0 var(--ink); }
+  .cell-slot.selected { background: var(--line-2); color: var(--strong); box-shadow: inset 3px 0 0 var(--accent); }
   .cell-slot.corrupt { box-shadow: inset 2px 0 0 var(--red); }
   .cell-slot.corrupt.empty .cell-name { color: var(--red); text-transform: uppercase; font-size: 10px; letter-spacing: 0.05em; }
   .cell-slot.pending .cell-name::after { content: ""; display: inline-block; width: 6px; height: 6px; margin-left: 5px; border-radius: 50%; background: var(--amber); }
@@ -1006,6 +1006,21 @@ button:disabled { opacity: 0.4; cursor: default; }
 .checklist-label { white-space: pre; overflow: hidden; text-overflow: ellipsis; }
 .checklist input[type="checkbox"] { width: 18px; height: 18px; flex-shrink: 0; accent-color: var(--amber); }
 .checklist .dialog-actions { flex-wrap: wrap; }
+
+/* One preset to pick from a long list: a block's settings taken from another preset. */
+.picker { display: flex; flex-direction: column; max-height: 86vh; width: min(520px, 92vw); }
+.picker:focus { outline: none; }
+.picker .dialog-input { margin-bottom: 8px; }
+.picker-list { flex: 1; min-height: 0; overflow-y: auto; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.picker-item { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 40px; padding: 0 8px; border: 0; border-bottom: 1px solid var(--surface-2); background: transparent; color: var(--ink); font-family: var(--mono); font-size: 13px; text-align: left; cursor: pointer; }
+.picker-item[hidden] { display: none; }
+.picker-item:hover, .picker-item:focus-visible { background: var(--selected); box-shadow: inset 3px 0 0 var(--accent); outline: none; }
+.picker-item:disabled { color: var(--faint); cursor: default; background: transparent; box-shadow: none; }
+.picker-label { flex: 1; min-width: 0; white-space: pre; overflow: hidden; text-overflow: ellipsis; }
+.picker-detail { flex-shrink: 0; font-size: 12px; color: var(--dim); }
+.picker-item:disabled .picker-detail { color: var(--faint); }
+.picker .empty-note[hidden] { display: none; }
+.params-head .take-from { flex-shrink: 0; height: 30px; padding: 0 10px; border-color: var(--line-2); color: var(--ink); }
 
 /* Welcome dialog: large choices */
 .choices { width: min(480px, 92vw); display: flex; flex-direction: column; gap: 12px; }

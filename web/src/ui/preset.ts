@@ -11,13 +11,13 @@ import {
   writeRelay, writeRouting,
 } from "../core/levels";
 import { ALL_FIELDS, describeField, formatField, rawHex } from "../core/fields";
-import { FAVORITE_COUNT, FAVORITE_NAME_LEN, applyFavorite, captureFavorite, favoriteName, matchingFavorite, type Favorite, type Favorites } from "../core/favorites";
+import { FAVORITE_COUNT, FAVORITE_NAME_LEN, applyFavorite, captureFavorite, favoriteName, matchingFavorite, sameBlock, takeBlock, type Favorite, type Favorites } from "../core/favorites";
 import { BLOCKS, Param, block, diffFields, owner, readField, writeField, type Block } from "../core/params";
 import { BLOCK_IDS, LEVELS_BLOCK_ID, LEVEL_SWITCHES } from "../core/protocol";
 import { NOVA_BLOCK_ID, NOVA_FIELD, NOVA_HEADER_FIELD, NOVA_PRESETS, novaPreset, novaWord, writeNovaPreset, writeNovaWord } from "../core/novadrive";
 import { TAP_MAX_MS, TEMPO_BLOCKS, TEMPO_MAX_BPM, bpmToMs, msToBpm, presetTempoMs, syncToTempo, writeTempoMs } from "../core/tempo";
 import { NAME_LEN, Preset, SysexError, USER_SLOTS } from "../core/sysex";
-import { askText } from "./dialog";
+import { askText, pickFromList } from "./dialog";
 import { LOOP_NAME_LEN, LoopNames } from "./loopnames";
 import { DESKTOP, el } from "./dom";
 import { ICONS, fillDotNumber, iconButton, onLongPress, routingIcon, showMenu } from "./widgets";
@@ -1144,6 +1144,11 @@ export class PresetView {
       sw.addEventListener("click", () => this.toggleBlock(blk.key));
       this.paramsHead.append(sw);
     }
+    const from = el("button", "pill take-from", "From…");
+    from.type = "button";
+    from.title = `Load the ${blk.label} settings of another preset (this preset keeps its on/off)`;
+    from.addEventListener("click", () => this.pickBlockSource(blk));
+    this.paramsHead.append(from);
     // Mix and output level read out at the far right, in sight without scrolling; they are set in the list.
     this.paramsHead.append(el("div", "grow"));
     const readouts = HEAD_READOUTS.flatMap(([name, label]) => {
@@ -1169,6 +1174,41 @@ export class PresetView {
     this.paramsList.replaceChildren(...rows.map(([index, p]) =>
       this.paramRow(index, p, readField(preset.data, index), () => this.openSheet(index), (v) => this.setField(index, v),
         pedals.get(index))));
+  }
+
+  /**
+   * Lists the presets of the bank to take the block's settings from. Only presets read from the
+   * G-System (or loaded from a file) are offered: one not read yet would give unknown settings.
+   */
+  private pickBlockSource(blk: Block): void {
+    const preset = this.buffer;
+    if (!preset) return;
+    const current = blk.effectType(preset.data)?.name;
+    const items = this.bank.presets.flatMap((p, slot) => {
+      if (!p || slot === this.slot || this.bank.unread.has(slot)) return [];
+      const type = blk.effectType(p.data)?.name ?? blk.label;
+      const enable = blk.enableField(p.data);
+      const state = enable === null ? "" : readField(p.data, enable) ? " · On" : " · Off";
+      const same = sameBlock(preset.data, p.data, blk.key);
+      return [{
+        label: `${slotLabel(slot)}  ${p.name}`,
+        detail: same ? `${type} · same settings` : `${type}${state}`,
+        keywords: type,
+        disabled: same,
+        run: () => this.takeBlockFrom(blk, slot),
+      }];
+    });
+    const note = current ? `Takes the type and every parameter (now ${current}). The on/off state stays this preset's.`
+      : "Takes every parameter. The on/off state stays this preset's.";
+    pickFromList(`${TILE_LABELS[blk.key] ?? blk.label} from another preset`, note, items, "Preset name or effect type…");
+  }
+
+  private takeBlockFrom(blk: Block, slot: number): void {
+    const source = this.bank.preset(slot);
+    if (!this.buffer || !source || this.bank.unread.has(slot)) return;
+    const data = takeBlock(this.buffer.data, blk.key, source.data);
+    if (diffFields(this.buffer.data, data).length) this.pushBuffer(this.buffer.withData(data));
+    this.onNotice?.(`${blk.label} taken from ${slotLabel(slot)} “${source.name}”`);
   }
 
   private openTempoSheet(): void {

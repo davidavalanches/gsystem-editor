@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import { portKey } from "../src/midi/transport";
 import { BankStore, bankPosition, slotLabel } from "../src/core/bank";
-import { applyFavorite, captureFavorite, matchingFavorite } from "../src/core/favorites";
+import { applyFavorite, captureFavorite, matchingFavorite, sameBlock, takeBlock } from "../src/core/favorites";
 import { GLOBAL_PARAMS, formatGlobal, globalValue } from "../src/core/globals";
 import { LEVELS_FIELD, presetLevels, writeBoostLevel } from "../src/core/levels";
 import { BLOCKS, block, diffFields, fieldOffset, FIELD_COUNT, freq, readField, writeField } from "../src/core/params";
@@ -272,6 +272,25 @@ describe("favorites", () => {
     // The block matches the favorite whatever its on/off state, and no longer once a value differs.
     expect(matchingFavorite(out, "reverb", [null, fav])).toBe(1);
     expect(matchingFavorite(writeField(out, blk.firstField + 3, 41), "reverb", [null, fav])).toBe(-1);
+  });
+
+  it("takes a block from another preset, leaving the other blocks and the on/off alone", () => {
+    const blk = block("delay");
+    const other = block("reverb");
+    let source = writeField(BLANK, blk.firstField, 4);
+    source = writeField(source, blk.enableField(source)!, 1);
+    source = writeField(source, blk.firstField + 5, 33);
+    source = writeField(source, other.firstField + 3, 77);
+    let target = writeField(BLANK, blk.firstField, 0);
+    target = writeField(target, blk.enableField(target)!, 0);
+    const out = takeBlock(target, "delay", source);
+    expect(readField(out, blk.firstField)).toBe(4);
+    expect(readField(out, blk.firstField + 5)).toBe(33);
+    expect(readField(out, blk.enableField(out)!)).toBe(0);
+    expect(readField(out, other.firstField + 3)).toBe(readField(target, other.firstField + 3));
+    expect(diffFields(out, target).every(([i]) => blk.allFields().includes(i))).toBe(true);
+    expect(sameBlock(out, source, "delay")).toBe(true);
+    expect(sameBlock(target, source, "delay")).toBe(false);
   });
 });
 

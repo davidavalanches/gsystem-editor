@@ -3,7 +3,7 @@
  * text input goes through this dialog instead.
  */
 
-import { el } from "./dom";
+import { DESKTOP, el } from "./dom";
 
 export function askText(title: string, value: string, maxLength: number): Promise<string | null> {
   return new Promise((resolve) => {
@@ -168,4 +168,83 @@ export function showChoices(title: string, choices: Choice[]): void {
   document.body.append(layer);
   // The dialog itself takes the focus: no choice looks picked in advance.
   box.focus();
+}
+
+export interface Pick {
+  label: string;
+  detail: string;
+  /** Words the search box matches, besides the label. */
+  keywords?: string;
+  /** Shown but not chosen (e.g. nothing to take from it). */
+  disabled?: boolean;
+  run(): void;
+}
+
+/** A long list to pick one item from, with a search box; Escape or a click outside closes it. */
+export function pickFromList(title: string, note: string, items: Pick[], placeholder: string): void {
+  const layer = el("div", "dialog-layer");
+  const box = el("div", "dialog picker");
+  box.setAttribute("role", "dialog");
+  box.setAttribute("aria-label", title);
+  box.tabIndex = -1;
+  const close = () => {
+    layer.remove();
+    document.removeEventListener("keydown", onKey);
+  };
+  const onKey = (e: KeyboardEvent) => {
+    if (e.key === "Escape") close();
+  };
+  const search = el("input", "dialog-input");
+  search.type = "search";
+  search.placeholder = placeholder;
+  search.autocomplete = "off";
+  search.spellcheck = false;
+  search.setAttribute("aria-label", placeholder);
+  const list = el("div", "picker-list");
+  const rows = items.map((item) => {
+    const b = el("button", "picker-item");
+    b.type = "button";
+    b.disabled = !!item.disabled;
+    b.append(el("span", "picker-label", item.label), el("span", "picker-detail", item.detail));
+    b.addEventListener("click", () => {
+      close();
+      item.run();
+    });
+    return b;
+  });
+  const empty = el("p", "empty-note", "No preset found.");
+  const filter = () => {
+    const query = search.value.trim().toLowerCase();
+    let shown = 0;
+    items.forEach((item, i) => {
+      const hit = !query || `${item.label} ${item.detail} ${item.keywords ?? ""}`.toLowerCase().includes(query);
+      rows[i].hidden = !hit;
+      if (hit) shown++;
+    });
+    empty.hidden = shown > 0;
+  };
+  search.addEventListener("input", filter);
+  // Enter takes the first item still shown.
+  search.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter") return;
+    e.preventDefault();
+    rows.find((r) => !r.hidden && !r.disabled)?.click();
+  });
+  list.append(...rows, empty);
+  filter();
+  const cancel = el("button", "pill", "Cancel");
+  cancel.type = "button";
+  cancel.addEventListener("click", close);
+  const footer = el("div", "dialog-actions");
+  footer.append(cancel);
+  box.append(el("div", "choices-title", title), el("p", "checklist-note", note), search, list, footer);
+  layer.append(box);
+  layer.addEventListener("pointerdown", (e) => {
+    if (e.target === layer) close();
+  });
+  document.addEventListener("keydown", onKey);
+  document.body.append(layer);
+  // No keyboard on a phone until the search box is touched: the list stays in sight.
+  if (DESKTOP.matches) search.focus();
+  else box.focus();
 }
