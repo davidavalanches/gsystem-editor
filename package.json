@@ -1,6 +1,6 @@
 {
   "name": "gsystem-editor",
-  "version": "1.0.10",
+  "version": "1.0.11",
   "private": true,
   "description": "Éditeur libre pour TC Electronic G-System (web, Android via Capacitor)",
   "type": "module",
