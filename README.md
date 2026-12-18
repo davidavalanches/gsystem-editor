@@ -152,6 +152,11 @@ La sauvegarde en ligne n'est proposée que si `web/src/cloud/config.ts` contient
   (vue téléphone : F12 puis mode appareil, 740×360).
 - **Banques entières** (menu ⋮) : échanger la banque affichée avec une autre, ou la copier sur une autre ;
   appliqué dans l'éditeur (annulable) puis écrit preset par preset dans le G-System, chacun vérifié.
+- **Bloc repris d'un autre preset** : bouton « From… » dans l'en-tête d'un bloc d'effet. Il liste les presets
+  de la banque (recherche par nom ou par type d'effet, avec le type et l'état on/off de ce bloc dans chacun) et
+  reprend le type et tous les paramètres du bloc choisi ; le preset édité garde son propre on/off, comme avec un
+  favori. Annulable, enregistré par Store, envoyé en Live. Les presets pas encore lus depuis le G-System ne sont
+  pas proposés ; ceux qui ont déjà les mêmes réglages sont grisés.
 - **Pédales & encodeurs** (tuile PÉDALES) : pour chaque preset, quel paramètre suit la pédale d'expression,
   la pédale de volume ou les encodeurs A–C, avec Min / Mid / Max (en % de la plage du paramètre, valeur
   équivalente affichée). La liste suit les types d'effets choisis, comme sur le G-System ; les paramètres
